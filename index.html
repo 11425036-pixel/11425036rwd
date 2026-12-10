@@ -1,0 +1,2429 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>麥當勞風格自助點餐機 Kiosk｜餐點分類介紹與點餐互動練習</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* =========================================================================
+       1. 設計變數與基礎樣式（原生 CSS）
+       ========================================================================= */
+    :root {
+      --mcd-red: #DA291C;
+      --mcd-red-dark: #B51E13;
+      --mcd-red-soft: #FFF1F0;
+      --mcd-yellow: #FFC72C;
+      --mcd-yellow-dark: #E5AE12;
+      --mcd-yellow-soft: #FFFBEB;
+      --bg-page: #F8F9FA;
+      --bg-card: #FFFFFF;
+      --text-primary: #1E1E1E;
+      --text-secondary: #5A626A;
+      --text-muted: #7C858E;
+      --border-light: #E5E8EB;
+      --shadow-sm: 0 2px 8px rgba(30, 30, 30, 0.05);
+      --shadow-md: 0 8px 24px rgba(30, 30, 30, 0.08);
+      --shadow-hover: 0 14px 28px rgba(218, 41, 28, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --radius-pill: 999px;
+      --transition: 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Noto Sans TC', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.55;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    input {
+      font-family: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================================================
+       2. 頂部導覽列
+       ========================================================================= */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background-color: var(--mcd-red);
+      color: var(--bg-card);
+      border-bottom: 4px solid var(--mcd-yellow);
+      box-shadow: var(--shadow-md);
+    }
+
+    .topbar-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .brand-badge {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background-color: var(--mcd-yellow);
+      color: var(--mcd-red);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.08);
+    }
+
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 900;
+      letter-spacing: 0.01em;
+    }
+
+    .kiosk-pill {
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .brand-subtitle {
+      margin: 2px 0 0;
+      font-size: 0.8rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .dining-switch {
+      display: inline-flex;
+      background-color: rgba(0, 0, 0, 0.22);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      gap: 4px;
+    }
+
+    .dining-btn {
+      border: none;
+      background: transparent;
+      color: var(--bg-card);
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 7px 14px;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+    }
+
+    .dining-btn.active {
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-weight: 900;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .reset-btn {
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      background-color: rgba(255, 255, 255, 0.12);
+      color: var(--bg-card);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+    }
+
+    .reset-btn:hover {
+      background-color: rgba(255, 255, 255, 0.24);
+    }
+
+    /* =========================================================================
+       3. 主體版面（桌機雙欄 / 手機單欄）
+       ========================================================================= */
+    .main-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 22px 20px 104px;
+    }
+
+    .kiosk-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .menu-column {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* 分類 Tabs */
+    .category-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      background-color: var(--bg-card);
+      padding: 10px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .category-tab {
+      border: 1.5px solid transparent;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      transition: var(--transition);
+    }
+
+    .category-tab:hover {
+      background-color: var(--mcd-yellow-soft);
+      border-color: var(--mcd-yellow);
+      transform: translateY(-2px);
+    }
+
+    .category-tab.active {
+      background-color: var(--mcd-red);
+      color: var(--bg-card);
+      border-color: var(--mcd-red);
+      box-shadow: 0 6px 16px rgba(218, 41, 28, 0.24);
+    }
+
+    .category-tab-icon {
+      font-size: 1.45rem;
+      line-height: 1.1;
+    }
+
+    /* 分類介紹 Banner */
+    .category-banner {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light);
+      border-left: 7px solid var(--mcd-red);
+      box-shadow: var(--shadow-sm);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeSlideIn 0.25s ease-out;
+    }
+
+    .banner-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .banner-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: var(--radius-pill);
+      margin-bottom: 6px;
+    }
+
+    .banner-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    .banner-desc {
+      margin: 6px 0 0;
+      font-size: 0.92rem;
+      color: var(--text-secondary);
+    }
+
+    .banner-emoji-box {
+      width: 64px;
+      height: 64px;
+      border-radius: var(--radius-md);
+      background-color: var(--mcd-red-soft);
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    .banner-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-light);
+    }
+
+    .banner-info-box {
+      background-color: var(--bg-page);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      border: 1px solid var(--border-light);
+    }
+
+    .banner-info-label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 900;
+      color: var(--mcd-red);
+      margin-bottom: 3px;
+    }
+
+    .banner-info-text {
+      margin: 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+    }
+
+    /* 餐點列表區塊 */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 0 4px;
+    }
+
+    .section-heading {
+      margin: 0;
+      font-size: 1.08rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .item-count-badge {
+      background-color: var(--mcd-red-soft);
+      color: var(--mcd-red);
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .section-hint {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .meals-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      animation: fadeSlideIn 0.25s ease-out;
+    }
+
+    .meal-card {
+      background-color: var(--bg-card);
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow-sm);
+      transition: var(--transition);
+    }
+
+    .meal-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(218, 41, 28, 0.45);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .meal-card:active {
+      transform: translateY(-1px) scale(0.99);
+    }
+
+    .meal-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .meal-badge {
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .meal-badge.hot {
+      background-color: var(--mcd-red);
+      color: var(--bg-card);
+    }
+
+    .meal-badge.classic {
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+    }
+
+    .meal-kcal {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .meal-visual {
+      height: 104px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(145deg, var(--bg-page), #F1F3F5);
+      display: grid;
+      place-items: center;
+      font-size: 3.4rem;
+      margin-bottom: 12px;
+      border: 1px solid var(--border-light);
+    }
+
+    .meal-name {
+      margin: 0;
+      font-size: 1.04rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    .meal-desc {
+      margin: 5px 0 0;
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .meal-card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .price-label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    .price-value {
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: var(--mcd-red);
+    }
+
+    .customize-trigger-btn {
+      border: none;
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-size: 0.8rem;
+      font-weight: 900;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      transition: var(--transition);
+      white-space: nowrap;
+    }
+
+    .meal-card:hover .customize-trigger-btn,
+    .customize-trigger-btn:hover {
+      background-color: var(--mcd-yellow-dark);
+    }
+
+    /* =========================================================================
+       4. 桌機版點餐單（購物車）與手機版底部浮動列
+       ========================================================================= */
+    .order-sidebar {
+      position: sticky;
+      top: 90px;
+    }
+
+    .order-panel {
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-light);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 112px);
+    }
+
+    .order-panel-header {
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .order-panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .order-panel-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-sm);
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+    }
+
+    .order-panel-title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .order-panel-sub {
+      margin: 0;
+      font-size: 0.76rem;
+      color: #CED4DA;
+    }
+
+    .clear-cart-btn {
+      border: none;
+      background-color: rgba(255, 255, 255, 0.14);
+      color: #FFB3AD;
+      font-size: 0.76rem;
+      font-weight: 800;
+      padding: 5px 10px;
+      border-radius: 8px;
+      transition: var(--transition);
+    }
+
+    .clear-cart-btn:hover {
+      background-color: rgba(218, 41, 28, 0.35);
+      color: var(--bg-card);
+    }
+
+    .cart-items-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 220px;
+    }
+
+    .empty-cart-box {
+      min-height: 200px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px 12px;
+      color: var(--text-muted);
+    }
+
+    .empty-cart-icon {
+      width: 54px;
+      height: 54px;
+      border-radius: var(--radius-md);
+      background-color: var(--bg-page);
+      display: grid;
+      place-items: center;
+      font-size: 1.7rem;
+      margin-bottom: 10px;
+    }
+
+    .cart-item-card {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cart-item-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cart-item-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 800;
+    }
+
+    .cart-item-unit {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .remove-item-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .remove-item-btn:hover {
+      color: var(--mcd-red);
+      background-color: var(--mcd-red-soft);
+    }
+
+    .cart-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .cart-tag {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .cart-item-bottom {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .qty-stepper {
+      display: inline-flex;
+      align-items: center;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-light);
+      border-radius: 10px;
+      padding: 2px;
+    }
+
+    .qty-btn {
+      width: 28px;
+      height: 28px;
+      border: none;
+      background: transparent;
+      color: var(--text-primary);
+      font-size: 1rem;
+      font-weight: 900;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+    }
+
+    .qty-btn:hover {
+      background-color: var(--bg-page);
+    }
+
+    .qty-value {
+      min-width: 28px;
+      text-align: center;
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+
+    .cart-line-total {
+      font-size: 0.94rem;
+      font-weight: 900;
+      color: var(--mcd-red);
+    }
+
+    .order-panel-footer {
+      background-color: var(--bg-page);
+      border-top: 1px solid var(--border-light);
+      padding: 16px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+    }
+
+    .summary-total-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px dashed #CED4DA;
+    }
+
+    .summary-total-label {
+      font-size: 1rem;
+      font-weight: 900;
+      color: var(--text-primary);
+    }
+
+    .summary-total-price {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: var(--mcd-red);
+    }
+
+    .checkout-btn {
+      width: 100%;
+      border: none;
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-size: 0.98rem;
+      font-weight: 900;
+      padding: 13px 18px;
+      border-radius: var(--radius-md);
+      box-shadow: 0 4px 12px rgba(229, 174, 18, 0.3);
+      transition: var(--transition);
+    }
+
+    .checkout-btn:hover:not(:disabled) {
+      background-color: var(--mcd-yellow-dark);
+      transform: translateY(-1px);
+    }
+
+    .checkout-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    /* 手機底部固定點餐 Bar */
+    .mobile-bottom-bar {
+      display: none;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 30;
+      background-color: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border-light);
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+      padding: 10px 16px;
+    }
+
+    .mobile-bar-inner {
+      max-width: 720px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .mobile-cart-trigger {
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      padding: 0;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .mobile-bag-icon {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      background-color: var(--mcd-red);
+      color: var(--bg-card);
+      display: grid;
+      place-items: center;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .mobile-bag-count {
+      position: absolute;
+      top: -6px;
+      right: -6px;
+      min-width: 20px;
+      height: 20px;
+      padding: 0 5px;
+      border-radius: var(--radius-pill);
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      border: 2px solid var(--bg-card);
+      font-size: 0.7rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+
+    .mobile-bar-sub {
+      display: block;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+
+    .mobile-bar-total {
+      display: block;
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: var(--mcd-red);
+    }
+
+    .mobile-checkout-btn {
+      border: none;
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-size: 0.88rem;
+      font-weight: 900;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      white-space: nowrap;
+    }
+
+    .mobile-checkout-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* =========================================================================
+       5. Modal 與手機點餐抽屜樣式
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.24);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      animation: modalPop 0.2s ease-out;
+    }
+
+    .modal-hero {
+      background: linear-gradient(135deg, var(--mcd-red), var(--mcd-red-dark));
+      color: var(--bg-card);
+      padding: 20px 22px;
+      position: relative;
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background-color: rgba(0, 0, 0, 0.28);
+      color: var(--bg-card);
+      font-size: 1rem;
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+
+    .modal-close-btn:hover {
+      background-color: rgba(0, 0, 0, 0.45);
+    }
+
+    .modal-hero-content {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-right: 34px;
+    }
+
+    .modal-emoji {
+      width: 68px;
+      height: 68px;
+      border-radius: var(--radius-md);
+      background-color: rgba(255, 255, 255, 0.16);
+      display: grid;
+      place-items: center;
+      font-size: 2.5rem;
+      flex-shrink: 0;
+    }
+
+    .modal-meta-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .modal-pill-yellow {
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .modal-pill-light {
+      background-color: rgba(255, 255, 255, 0.16);
+      color: var(--bg-card);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 2px 10px;
+      border-radius: var(--radius-pill);
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 900;
+    }
+
+    .modal-sub {
+      margin: 3px 0 0;
+      font-size: 0.84rem;
+      color: rgba(255, 255, 255, 0.88);
+    }
+
+    .modal-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .desc-box {
+      background-color: var(--bg-page);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+    }
+
+    .desc-box-label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 900;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .desc-box-text {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    .option-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .option-group-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .option-group-title {
+      margin: 0;
+      font-size: 0.92rem;
+      font-weight: 900;
+    }
+
+    .option-group-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .option-choices-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .option-choice-btn {
+      border: 1.5px solid var(--border-light);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      font-size: 0.84rem;
+      font-weight: 700;
+      transition: var(--transition);
+    }
+
+    .option-choice-btn:hover {
+      background-color: var(--bg-page);
+    }
+
+    .option-choice-btn.selected {
+      border-color: var(--mcd-red);
+      background-color: var(--mcd-red-soft);
+      box-shadow: inset 0 0 0 1px var(--mcd-red);
+    }
+
+    .option-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .option-indicator {
+      width: 16px;
+      height: 16px;
+      border: 1.5px solid #ADB5BD;
+      display: grid;
+      place-items: center;
+      font-size: 0.68rem;
+      font-weight: 900;
+      flex-shrink: 0;
+      background-color: var(--bg-card);
+    }
+
+    .option-indicator.radio {
+      border-radius: 50%;
+    }
+
+    .option-indicator.checkbox {
+      border-radius: 5px;
+    }
+
+    .option-choice-btn.selected .option-indicator {
+      background-color: var(--mcd-red);
+      border-color: var(--mcd-red);
+      color: var(--bg-card);
+    }
+
+    .option-price-tag {
+      font-size: 0.76rem;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .option-price-tag.extra {
+      color: var(--mcd-red);
+    }
+
+    .option-price-tag.free {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .note-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 900;
+      margin-bottom: 6px;
+    }
+
+    .note-input {
+      width: 100%;
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      outline: none;
+      transition: var(--transition);
+    }
+
+    .note-input:focus {
+      border-color: var(--mcd-red);
+      box-shadow: 0 0 0 3px rgba(218, 41, 28, 0.14);
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid var(--border-light);
+      background-color: var(--bg-page);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .confirm-add-btn {
+      flex: 1;
+      border: none;
+      background-color: var(--mcd-red);
+      color: var(--bg-card);
+      font-size: 0.96rem;
+      font-weight: 900;
+      padding: 12px 18px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      transition: var(--transition);
+    }
+
+    .confirm-add-btn:hover {
+      background-color: var(--mcd-red-dark);
+    }
+
+    .confirm-price-pill {
+      background-color: var(--mcd-yellow);
+      color: var(--text-primary);
+      padding: 3px 10px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+
+    /* 手機版抽屜 */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background-color: rgba(0, 0, 0, 0.5);
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .drawer-sheet {
+      width: 100%;
+      max-height: 84vh;
+      background-color: var(--bg-card);
+      border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: modalPop 0.2s ease-out;
+    }
+
+    .drawer-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border-light);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 900;
+    }
+
+    .drawer-sub {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .drawer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      font-weight: 900;
+      display: grid;
+      place-items: center;
+    }
+
+    /* 結帳確認彈窗 */
+    .receipt-box {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 0 14px;
+    }
+
+    .receipt-item {
+      padding: 12px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border-light);
+      font-size: 0.88rem;
+    }
+
+    .receipt-item:last-child {
+      border-bottom: none;
+    }
+
+    .receipt-footer-btns {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .secondary-btn {
+      flex: 1;
+      border: 1.5px solid var(--border-light);
+      background-color: var(--bg-card);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-weight: 800;
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+    }
+
+    /* Toast 提示 */
+    .toast {
+      position: fixed;
+      top: 84px;
+      right: 20px;
+      z-index: 60;
+      background-color: var(--text-primary);
+      color: var(--bg-card);
+      border-left: 5px solid var(--mcd-yellow);
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-md);
+      font-size: 0.86rem;
+      font-weight: 800;
+      opacity: 0;
+      transform: translateY(-10px);
+      pointer-events: none;
+      transition: var(--transition);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @keyframes fadeSlideIn {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes modalPop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    /* =========================================================================
+       6. 響應式設計（平板與手機 RWD）
+       ========================================================================= */
+    @media (max-width: 1024px) {
+      .kiosk-layout {
+        grid-template-columns: 1fr;
+      }
+
+      .order-sidebar {
+        display: none;
+      }
+
+      .mobile-bottom-bar {
+        display: block;
+      }
+
+      .meals-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .category-tabs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .banner-meta-grid,
+      .option-choices-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .meals-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .modal-footer {
+        flex-direction: column;
+        align-items: stretch;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ==================== 頂部導覽列 ==================== -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="brand-badge" aria-hidden="true">
+          <!-- 黃金拱門風格 SVG 標誌 -->
+          <svg viewBox="0 0 64 64" width="28" height="28" fill="currentColor">
+            <path d="M17 50V30c0-11.5 4.6-18.5 9.8-18.5 4.4 0 7.4 5 8.7 11.5C36.8 16.5 39.8 11.5 44.2 11.5c5.2 0 9.8 7.2 9.8 20.5V50h-7.2V32c0-7.8-2.2-13.2-4.6-13.2-2.7 0-4.9 6.6-5.3 15.2h-5.8c-.4-8.6-2.6-15.2-5.3-15.2-2.4 0-4.6 5.4-4.6 13.2v18H17z" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1 class="brand-title">麥當勞自助點餐機</h1>
+            <span class="kiosk-pill">KIOSK 點餐模式</span>
+          </div>
+          <p class="brand-subtitle">選擇餐點分類、自由客製搭配並即時試算點餐單</p>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div class="dining-switch" role="group" aria-label="選擇用餐方式">
+          <button type="button" id="dineInBtn" class="dining-btn active" onclick="setDiningMode('內用')">
+            🍽️ 內用
+          </button>
+          <button type="button" id="takeOutBtn" class="dining-btn" onclick="setDiningMode('外帶')">
+            🛍️ 外帶
+          </button>
+        </div>
+        <button type="button" class="reset-btn" onclick="resetKiosk()">
+          ↺ 重置
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 主體內容區 ==================== -->
+  <main class="main-container">
+    <div class="kiosk-layout">
+      <!-- 左側：分類 Tabs + 分類介紹 Banner + 餐點列表 -->
+      <section class="menu-column" aria-label="餐點分類與菜單">
+        <div id="categoryTabs" class="category-tabs" role="tablist" aria-label="餐點分類"></div>
+
+        <div id="categoryBanner" class="category-banner" aria-live="polite"></div>
+
+        <div class="section-header">
+          <h2 class="section-heading">
+            <span id="currentCategoryName">超值全餐</span>
+            <span id="currentCategoryCount" class="item-count-badge">0 項餐點</span>
+          </h2>
+          <span class="section-hint">點擊餐點卡片可切換單點／套餐與客製化選項</span>
+        </div>
+
+        <div id="mealsGrid" class="meals-grid"></div>
+      </section>
+
+      <!-- 右側：桌機版點餐單 -->
+      <aside class="order-sidebar" aria-label="我的點餐單">
+        <div class="order-panel">
+          <div class="order-panel-header">
+            <div class="order-panel-title-wrap">
+              <div class="order-panel-icon">🧾</div>
+              <div>
+                <h2 class="order-panel-title">我的點餐單</h2>
+                <p id="desktopDiningText" class="order-panel-sub">用餐方式：內用</p>
+              </div>
+            </div>
+            <button type="button" id="desktopClearBtn" class="clear-cart-btn hidden" onclick="clearCart()">
+              清空
+            </button>
+          </div>
+
+          <div id="desktopCartList" class="cart-items-list"></div>
+
+          <div class="order-panel-footer">
+            <div class="summary-row">
+              <span>餐點總份數</span>
+              <strong id="desktopTotalQty">0 份</strong>
+            </div>
+            <div class="summary-row">
+              <span>餐點品項數</span>
+              <strong id="desktopLineCount">0 種</strong>
+            </div>
+            <div class="summary-total-row">
+              <span class="summary-total-label">總金額</span>
+              <span id="desktopTotalPrice" class="summary-total-price">NT$ 0</span>
+            </div>
+            <button type="button" id="desktopCheckoutBtn" class="checkout-btn" onclick="openCheckoutModal()" disabled>
+              送出訂單 →
+            </button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================== 手機版底部固定點餐 Bar ==================== -->
+  <div class="mobile-bottom-bar">
+    <div class="mobile-bar-inner">
+      <button type="button" class="mobile-cart-trigger" onclick="openMobileDrawer()">
+        <div class="mobile-bag-icon">
+          <span>🧾</span>
+          <span id="mobileBadgeCount" class="mobile-bag-count">0</span>
+        </div>
+        <div>
+          <span class="mobile-bar-sub">查看點餐單（<span id="mobileDiningText">內用</span>）</span>
+          <span id="mobileTotalPrice" class="mobile-bar-total">NT$ 0</span>
+        </div>
+      </button>
+      <button type="button" id="mobileCheckoutBtn" class="mobile-checkout-btn" onclick="openCheckoutModal()" disabled>
+        送出訂單
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 手機版點餐單抽屜 ==================== -->
+  <div id="mobileDrawer" class="drawer-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <div class="drawer-sheet">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawerTitle" class="drawer-title">🧾 我的點餐單</h2>
+          <p id="drawerDiningText" class="drawer-sub">用餐方式：內用</p>
+        </div>
+        <div class="drawer-actions">
+          <button type="button" id="mobileClearBtn" class="clear-cart-btn hidden" onclick="clearCart()">
+            清空
+          </button>
+          <button type="button" class="icon-close-btn" onclick="closeMobileDrawer()" aria-label="關閉點餐單">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div id="mobileCartList" class="cart-items-list"></div>
+
+      <div class="order-panel-footer">
+        <div class="summary-row">
+          <span>餐點總份數</span>
+          <strong id="drawerTotalQty">0 份</strong>
+        </div>
+        <div class="summary-total-row">
+          <span class="summary-total-label">總金額</span>
+          <span id="drawerTotalPrice" class="summary-total-price">NT$ 0</span>
+        </div>
+        <button
+          type="button"
+          id="drawerCheckoutBtn"
+          class="checkout-btn"
+          onclick="closeMobileDrawer(); openCheckoutModal();"
+          disabled
+        >
+          送出訂單 →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 客製化 Modal ==================== -->
+  <div id="customizeModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalMealTitle">
+    <div class="modal-dialog">
+      <div class="modal-hero">
+        <button type="button" class="modal-close-btn" onclick="closeCustomizeModal()" aria-label="關閉客製化視窗">
+          ✕
+        </button>
+        <div class="modal-hero-content">
+          <div id="modalEmoji" class="modal-emoji">🍔</div>
+          <div>
+            <div class="modal-meta-pills">
+              <span id="modalBadge" class="modal-pill-yellow">熱門推薦</span>
+              <span id="modalCalories" class="modal-pill-light">540 kcal</span>
+            </div>
+            <h3 id="modalMealTitle" class="modal-title">餐點名稱</h3>
+            <p id="modalShortDesc" class="modal-sub">簡短介紹</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="desc-box">
+          <span class="desc-box-label">餐點詳細介紹</span>
+          <p id="modalFullDesc" class="desc-box-text"></p>
+        </div>
+
+        <div id="modalOptionsContainer" class="option-group"></div>
+
+        <div>
+          <label for="modalNoteInput" class="note-label">客製化備註（選填）</label>
+          <input
+            type="text"
+            id="modalNoteInput"
+            class="note-input"
+            maxlength="60"
+            placeholder="例如：醬料分開、去冰、餐具多一組..."
+          />
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="qty-stepper">
+          <button type="button" class="qty-btn" onclick="changeModalQty(-1)" aria-label="減少數量">−</button>
+          <span id="modalQtyValue" class="qty-value">1</span>
+          <button type="button" class="qty-btn" onclick="changeModalQty(1)" aria-label="增加數量">+</button>
+        </div>
+
+        <button type="button" class="confirm-add-btn" onclick="confirmAddToCart()">
+          <span>加入點餐單</span>
+          <span id="modalTotalPricePill" class="confirm-price-pill">NT$ 0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 訂單確認明細彈窗 ==================== -->
+  <div id="checkoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle">
+    <div class="modal-dialog">
+      <div class="modal-hero">
+        <button type="button" class="modal-close-btn" onclick="closeCheckoutModal()" aria-label="關閉訂單明細">
+          ✕
+        </button>
+        <span class="modal-pill-yellow">模擬點餐完成</span>
+        <h3 id="checkoutTitle" class="modal-title" style="margin-top: 6px;">
+          取餐號碼：<span id="receiptOrderNumber" style="color: var(--mcd-yellow);">#M001</span>
+        </h3>
+        <p id="receiptDiningInfo" class="modal-sub">用餐方式：內用</p>
+      </div>
+
+      <div class="modal-body">
+        <div id="receiptItemsList" class="receipt-box"></div>
+        <div class="summary-row">
+          <span>合計份數</span>
+          <strong id="receiptTotalQty">0 份</strong>
+        </div>
+        <div class="summary-total-row">
+          <span class="summary-total-label">應付總金額</span>
+          <span id="receiptTotalPrice" class="summary-total-price">NT$ 0</span>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <div class="receipt-footer-btns">
+          <button type="button" class="secondary-btn" onclick="closeCheckoutModal()">返回修改</button>
+          <button type="button" class="checkout-btn" onclick="completeOrder()">完成並開始下一筆</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 提示訊息 Toast ==================== -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. 餐點分類與菜單資料（練習用假設價格與熱量）
+       ========================================================================= */
+    const CATEGORIES = [
+      {
+        id: 'value-meals',
+        name: '超值全餐',
+        icon: '🍔',
+        badge: '主餐＋配餐超值選',
+        title: '超值全餐｜經典主餐搭配人氣附餐',
+        description:
+          '精選高人氣主餐搭配酥脆薯條與沁涼飲品，一份搞定完整餐食。進入客製化視窗可快速切換單點或升級套餐，並調整醬料與冰量。',
+        highlights: '附餐可選黃金脆薯／麥克鷄塊，搭配中杯冷飲或熱飲。',
+        tip: '點餐小提示：想控制份量可切回「單點」；想吃更飽足可加價升級大薯或加起司。'
+      },
+      {
+        id: 'burgers',
+        name: '經典漢堡',
+        icon: '🥩',
+        badge: '現烤麵包＋招牌風味',
+        title: '經典漢堡｜純牛肉與酥脆雞腿排陣容',
+        description:
+          '從雙層牛肉大麥克、香辣勁辣雞堡到清爽麥香魚，每一款都擁有鮮明的醬汁與口感層次，支援去酸黃瓜、少醬與加起司客製。',
+        highlights: '多款經典漢堡皆可自由選擇「單點」或「搭配超值套餐」。',
+        tip: '點餐小提示：喜歡濃郁奶香建議勾選「加起司（+NT$15）」；怕辣或怕酸可提前調整。'
+      },
+      {
+        id: 'chicken-snacks',
+        name: '炸雞與點心',
+        icon: '🍟',
+        badge: '現炸酥脆＋分享首選',
+        title: '炸雞與點心｜金黃脆薯、鷄塊與香酥雞翅',
+        description:
+          '下午茶解饞、宵夜搭配或多人聚餐分享的好夥伴。現炸外皮金黃酥脆，可依喜好挑選經典沾醬或加大份量。',
+        highlights: '提供糖醋醬、蜂蜜芥末醬等沾醬選項，部分點心支援加大。',
+        tip: '點餐小提示：多人分享建議搭配 6 塊或 10 塊鷄塊，並多選一款沾醬換換口味。'
+      },
+      {
+        id: 'drinks-desserts',
+        name: '飲料與甜心',
+        icon: '🍦',
+        badge: '沁涼飲品＋綿密甜品',
+        title: '飲料與甜心｜冰涼氣泡飲、咖啡與冰炫風',
+        description:
+          '餐後來杯冰涼飲料或香濃冰炫風、酥脆蘋果派，為整份餐點收尾。飲料支援少冰／去冰調整，甜品也可加量配料。',
+        highlights: '涵蓋氣泡飲、現磨咖啡、冰炫風與熱派點等多元選擇。',
+        tip: '點餐小提示：怕太冰或太甜可在客製化視窗選擇「去冰」、「減糖」或「配料加量」。'
+      }
+    ];
+
+    const OPTION_GROUPS = {
+      mealType: {
+        id: 'mealType',
+        title: '單點／套餐選擇',
+        hint: '單選',
+        mode: 'single',
+        choices: [
+          { id: 'single', label: '單點', price: 0 },
+          { id: 'combo-fries', label: '超值套餐（中薯＋中杯可樂）', price: 65 },
+          { id: 'combo-nugget', label: '超值套餐（4塊鷄塊＋中杯紅茶）', price: 70 }
+        ]
+      },
+      burgerSideAndSauce: {
+        id: 'burgerSideAndSauce',
+        title: '配餐與醬料／加料調整',
+        hint: '可複選',
+        mode: 'multi',
+        choices: [
+          { id: 'extra-cheese', label: '加起司', price: 15 },
+          { id: 'less-sauce', label: '少醬', price: 0 },
+          { id: 'no-pickle', label: '不加酸黃瓜', price: 0 },
+          { id: 'extra-dip', label: '多附一份醬包', price: 10 }
+        ]
+      },
+      snackDip: {
+        id: 'snackDip',
+        title: '沾醬與份量設定',
+        hint: '可複選',
+        mode: 'multi',
+        choices: [
+          { id: 'sweet-sour', label: '糖醋醬', price: 0 },
+          { id: 'honey-mustard', label: '蜂蜜芥末醬', price: 0 },
+          { id: 'large-snack', label: '加大份量', price: 20 }
+        ]
+      },
+      drinkIceSugar: {
+        id: 'drinkIceSugar',
+        title: '冰量與甜度調整',
+        hint: '可複選',
+        mode: 'multi',
+        choices: [
+          { id: 'less-ice', label: '少冰', price: 0 },
+          { id: 'no-ice', label: '去冰', price: 0 },
+          { id: 'less-sugar', label: '微糖／減糖', price: 0 },
+          { id: 'extra-shot', label: '加濃縮／配料加量', price: 15 }
+        ]
+      }
+    };
+
+    const MENU_ITEMS = [
+      // 超值全餐
+      {
+        id: 'vm-big-mac',
+        categoryId: 'value-meals',
+        name: '大麥克超值全餐',
+        badge: '熱門推薦',
+        badgeType: 'hot',
+        calories: '540 kcal',
+        price: 78,
+        emoji: '🍔',
+        shortDesc: '雙層純牛肉搭配大麥克醬，支援單點或套餐',
+        fullDesc: '兩層煎烤純牛肉搭配經典大麥克醬、生菜、起司與酸黃瓜，預設為單點價格，亦可於下方切換為超值套餐並自由調整醬料與加起司。',
+        optionGroupIds: ['mealType', 'burgerSideAndSauce']
+      },
+      {
+        id: 'vm-spicy-chicken',
+        categoryId: 'value-meals',
+        name: '勁辣香雞堡超值全餐',
+        badge: '熱門推薦',
+        badgeType: 'hot',
+        calories: '515 kcal',
+        price: 75,
+        emoji: '🍗',
+        shortDesc: '香辣酥脆去骨雞腿排，外酥內嫩超夠味',
+        fullDesc: '嚴選去骨雞腿排裹粉現炸，香辣酥脆搭配新鮮萵苣與美乃滋。可依喜好切換單點或套餐，並調整醬料或加起司。',
+        optionGroupIds: ['mealType', 'burgerSideAndSauce']
+      },
+      {
+        id: 'vm-double-cheese',
+        categoryId: 'value-meals',
+        name: '雙層牛肉吉事堡全餐',
+        badge: '經典必吃',
+        badgeType: 'classic',
+        calories: '460 kcal',
+        price: 68,
+        emoji: '🧀',
+        shortDesc: '雙層牛肉與濃郁起司，起司控人氣首選',
+        fullDesc: '雙層牛肉餅與香濃切達起司片完美融合，搭配酸黃瓜與洋蔥丁，風味濃郁扎實，支援單點／套餐切換與客製調整。',
+        optionGroupIds: ['mealType', 'burgerSideAndSauce']
+      },
+
+      // 經典漢堡
+      {
+        id: 'bg-big-mac',
+        categoryId: 'burgers',
+        name: '大麥克',
+        badge: '經典必吃',
+        badgeType: 'classic',
+        calories: '540 kcal',
+        price: 78,
+        emoji: '🍔',
+        shortDesc: '三層麵包夾入雙層牛肉與招牌大麥克醬',
+        fullDesc: '經典招牌漢堡，雙層牛肉排結合大麥克醬、生菜、起司、洋蔥與酸黃瓜，口感豐富。可直接單點或切換套餐搭配。',
+        optionGroupIds: ['mealType', 'burgerSideAndSauce']
+      },
+      {
+        id: 'bg-filet-o-fish',
+        categoryId: 'burgers',
+        name: '麥香魚',
+        badge: '經典必吃',
+        badgeType: 'classic',
+        calories: '340 kcal',
+        price: 52,
+        emoji: '🐟',
+        shortDesc: '酥炸鱈魚排佐清爽塔塔醬與起司片',
+        fullDesc: '外酥內嫩的鱈魚排搭配酸甜塔塔醬與半片起司，味道清爽不膩口，適合想換換口味的顧客。',
+        optionGroupIds: ['mealType', 'burgerSideAndSauce']
+      },
+      {
+        id: 'bg-spicy-chicken',
+        categoryId: 'burgers',
+        name: '勁辣香雞堡',
+        badge: '熱門推薦',
+        badgeType: 'hot',
+        calories: '515 kcal',
+        price: 75,
+        emoji: '🌶️',
+        shortDesc: '酥脆辣味雞腿排搭配清甜生菜絲',
+        fullDesc: '香辣帶勁的酥炸雞腿排配上爽脆生菜與滑順美乃滋，辣度迷人，可自由選擇單點或加購套餐。',
+        optionGroupIds: ['mealType', 'burgerSideAndSauce']
+      },
+
+      // 炸雞與點心
+      {
+        id: 'sn-fries',
+        categoryId: 'chicken-snacks',
+        name: '黃金脆薯',
+        badge: '熱門推薦',
+        badgeType: 'hot',
+        calories: '320 kcal',
+        price: 42,
+        emoji: '🍟',
+        shortDesc: '外酥內鬆綿的經典薯條，撒上細鹽提味',
+        fullDesc: '嚴選馬鈴薯切條現炸，外層酥脆、內裡綿密，可搭配沾醬或選擇加大份量，單吃或配餐都百搭。',
+        optionGroupIds: ['snackDip']
+      },
+      {
+        id: 'sn-nuggets-6',
+        categoryId: 'chicken-snacks',
+        name: '麥克鷄塊（6塊）',
+        badge: '經典必吃',
+        badgeType: 'classic',
+        calories: '270 kcal',
+        price: 66,
+        emoji: '🍤',
+        shortDesc: '鮮嫩雞肉裹上金黃酥脆外皮，可選沾醬',
+        fullDesc: '經典人氣小點，外酥內嫩多汁，可自由搭配糖醋醬或蜂蜜芥末醬，也可選擇加大份量。',
+        optionGroupIds: ['snackDip']
+      },
+      {
+        id: 'sn-wings-2',
+        categoryId: 'chicken-snacks',
+        name: '香酥勁辣雞翅（2塊）',
+        badge: '熱門推薦',
+        badgeType: 'hot',
+        calories: '235 kcal',
+        price: 49,
+        emoji: '🍗',
+        shortDesc: '香料醃製入味、香辣酥脆的雞翅組合',
+        fullDesc: '高溫酥炸鎖住肉汁，帶有迷人辛香微辣風味，適合嘴饞解悶或搭配主餐一起享用。',
+        optionGroupIds: ['snackDip']
+      },
+
+      // 飲料與甜心
+      {
+        id: 'dd-cola',
+        categoryId: 'drinks-desserts',
+        name: '可口可樂',
+        badge: '經典必吃',
+        badgeType: 'classic',
+        calories: '140 kcal',
+        price: 38,
+        emoji: '🥤',
+        shortDesc: '畅快氣泡與經典甜香，支援少冰／去冰',
+        fullDesc: '冰涼爽口的經典碳酸飲料，氣泡細緻暢快，可依需求調整少冰、去冰或減糖風味。',
+        optionGroupIds: ['drinkIceSugar']
+      },
+      {
+        id: 'dd-mcflurry',
+        categoryId: 'drinks-desserts',
+        name: 'OREO 冰炫風',
+        badge: '熱門推薦',
+        badgeType: 'hot',
+        calories: '335 kcal',
+        price: 59,
+        emoji: '🍨',
+        shortDesc: '濃郁奶香霜淇淋拌入酥脆 OREO 餅乾碎',
+        fullDesc: '綿密滑順的奶香霜淇淋混合酥脆餅乾碎，口感豐富冰涼，可選擇減糖或配料加量。',
+        optionGroupIds: ['drinkIceSugar']
+      },
+      {
+        id: 'dd-apple-pie',
+        categoryId: 'drinks-desserts',
+        name: '香酥蘋果派',
+        badge: '經典必吃',
+        badgeType: 'classic',
+        calories: '250 kcal',
+        price: 39,
+        emoji: '🥧',
+        shortDesc: '酥脆外皮包覆溫熱香甜蘋果內餡',
+        fullDesc: '金黃酥脆的派皮搭配帶有肉桂香氣的蘋果內餡，趁熱享用外酥內軟，是經典不敗的甜心選擇。',
+        optionGroupIds: ['drinkIceSugar']
+      }
+    ];
+
+    /* =========================================================================
+       2. 狀態管理（State）
+       ========================================================================= */
+    const state = {
+      activeCategoryId: CATEGORIES[0].id,
+      diningMode: '內用',
+      cart: [],
+      orderSeq: 1,
+      modal: {
+        item: null,
+        qty: 1,
+        selectedSingle: {},
+        selectedMulti: {},
+        note: ''
+      }
+    };
+
+    /* =========================================================================
+       3. 渲染函式（Render）
+       ========================================================================= */
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      container.innerHTML = CATEGORIES.map((cat) => {
+        const active = cat.id === state.activeCategoryId;
+        return `
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${active}"
+            class="category-tab ${active ? 'active' : ''}"
+            onclick="selectCategory('${cat.id}')"
+          >
+            <span class="category-tab-icon" aria-hidden="true">${cat.icon}</span>
+            <span>${cat.name}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderCategoryBanner() {
+      const cat = CATEGORIES.find((c) => c.id === state.activeCategoryId) || CATEGORIES[0];
+      const banner = document.getElementById('categoryBanner');
+      banner.style.animation = 'none';
+      void banner.offsetWidth;
+      banner.style.animation = 'fadeSlideIn 0.25s ease-out';
+
+      banner.innerHTML = `
+        <div class="banner-top">
+          <div>
+            <span class="banner-tag">${cat.badge}</span>
+            <h2 class="banner-title">${cat.title}</h2>
+            <p class="banner-desc">${cat.description}</p>
+          </div>
+          <div class="banner-emoji-box" aria-hidden="true">${cat.icon}</div>
+        </div>
+        <div class="banner-meta-grid">
+          <div class="banner-info-box">
+            <span class="banner-info-label">✨ 供應亮點</span>
+            <p class="banner-info-text">${cat.highlights}</p>
+          </div>
+          <div class="banner-info-box">
+            <span class="banner-info-label">💡 點餐小提示</span>
+            <p class="banner-info-text">${cat.tip}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMealsGrid() {
+      const cat = CATEGORIES.find((c) => c.id === state.activeCategoryId) || CATEGORIES[0];
+      const items = MENU_ITEMS.filter((item) => item.categoryId === state.activeCategoryId);
+
+      document.getElementById('currentCategoryName').textContent = cat.name;
+      document.getElementById('currentCategoryCount').textContent = `${items.length} 項餐點`;
+
+      const grid = document.getElementById('mealsGrid');
+      grid.style.animation = 'none';
+      void grid.offsetWidth;
+      grid.style.animation = 'fadeSlideIn 0.25s ease-out';
+
+      grid.innerHTML = items
+        .map((item) => {
+          const badgeClass = item.badgeType === 'hot' ? 'hot' : 'classic';
+          return `
+            <article
+              class="meal-card"
+              tabindex="0"
+              role="button"
+              aria-label="${item.name}，NT$ ${item.price}，點擊開啟客製化"
+              onclick="openCustomizeModal('${item.id}')"
+              onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCustomizeModal('${item.id}');}"
+            >
+              <div>
+                <div class="meal-card-top">
+                  <span class="meal-badge ${badgeClass}">${item.badge}</span>
+                  <span class="meal-kcal">${item.calories}</span>
+                </div>
+                <div class="meal-visual" aria-hidden="true">${item.emoji}</div>
+                <h3 class="meal-name">${item.name}</h3>
+                <p class="meal-desc">${item.shortDesc}</p>
+              </div>
+              <div class="meal-card-footer">
+                <div>
+                  <span class="price-label">單點起</span>
+                  <span class="price-value">NT$ ${item.price}</span>
+                </div>
+                <button
+                  type="button"
+                  class="customize-trigger-btn"
+                  onclick="event.stopPropagation(); openCustomizeModal('${item.id}');"
+                >
+                  客製化／加入
+                </button>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    function renderCart() {
+      const totalQty = state.cart.reduce((sum, entry) => sum + entry.qty, 0);
+      const lineCount = state.cart.length;
+      const totalPrice = state.cart.reduce((sum, entry) => sum + entry.unitPrice * entry.qty, 0);
+
+      document.getElementById('desktopDiningText').textContent = `用餐方式：${state.diningMode}`;
+      document.getElementById('mobileDiningText').textContent = state.diningMode;
+      document.getElementById('drawerDiningText').textContent = `用餐方式：${state.diningMode}`;
+
+      document.getElementById('desktopTotalQty').textContent = `${totalQty} 份`;
+      document.getElementById('desktopLineCount').textContent = `${lineCount} 種`;
+      document.getElementById('desktopTotalPrice').textContent = `NT$ ${totalPrice}`;
+
+      document.getElementById('mobileBadgeCount').textContent = totalQty;
+      document.getElementById('mobileTotalPrice').textContent = `NT$ ${totalPrice}`;
+
+      document.getElementById('drawerTotalQty').textContent = `${totalQty} 份`;
+      document.getElementById('drawerTotalPrice').textContent = `NT$ ${totalPrice}`;
+
+      const hasItems = lineCount > 0;
+      document.getElementById('desktopCheckoutBtn').disabled = !hasItems;
+      document.getElementById('mobileCheckoutBtn').disabled = !hasItems;
+      document.getElementById('drawerCheckoutBtn').disabled = !hasItems;
+      document.getElementById('desktopClearBtn').classList.toggle('hidden', !hasItems);
+      document.getElementById('mobileClearBtn').classList.toggle('hidden', !hasItems);
+
+      const emptyMarkup = `
+        <div class="empty-cart-box">
+          <div class="empty-cart-icon">🍟</div>
+          <strong>點餐單目前沒有餐點</strong>
+          <span style="font-size: 0.78rem; margin-top: 4px;">點擊左側餐點即可客製化並加入點餐單</span>
+        </div>
+      `;
+
+      if (!hasItems) {
+        document.getElementById('desktopCartList').innerHTML = emptyMarkup;
+        document.getElementById('mobileCartList').innerHTML = emptyMarkup;
+        return;
+      }
+
+      const listMarkup = state.cart
+        .map((entry) => {
+          const tags = [...entry.options];
+          if (entry.note) tags.push(`備註：${entry.note}`);
+
+          return `
+            <div class="cart-item-card">
+              <div class="cart-item-top">
+                <div>
+                  <h4 class="cart-item-title">${entry.emoji} ${entry.name}</h4>
+                  <span class="cart-item-unit">單價 NT$ ${entry.unitPrice}</span>
+                </div>
+                <button
+                  type="button"
+                  class="remove-item-btn"
+                  onclick="removeCartItem('${entry.cartId}')"
+                  aria-label="移除 ${entry.name}"
+                >
+                  移除
+                </button>
+              </div>
+              ${
+                tags.length > 0
+                  ? `<div class="cart-tags">${tags.map((t) => `<span class="cart-tag">${escapeHtml(t)}</span>`).join('')}</div>`
+                  : ''
+              }
+              <div class="cart-item-bottom">
+                <div class="qty-stepper">
+                  <button type="button" class="qty-btn" onclick="changeCartItemQty('${entry.cartId}', -1)" aria-label="減少 ${entry.name} 數量">−</button>
+                  <span class="qty-value">${entry.qty}</span>
+                  <button type="button" class="qty-btn" onclick="changeCartItemQty('${entry.cartId}', 1)" aria-label="增加 ${entry.name} 數量">+</button>
+                </div>
+                <span class="cart-line-total">NT$ ${entry.unitPrice * entry.qty}</span>
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      document.getElementById('desktopCartList').innerHTML = listMarkup;
+      document.getElementById('mobileCartList').innerHTML = listMarkup;
+    }
+
+    /* =========================================================================
+       4. 互動邏輯（分類、用餐方式、客製化 Modal、購物車、結帳）
+       ========================================================================= */
+    function selectCategory(categoryId) {
+      if (state.activeCategoryId === categoryId) return;
+      state.activeCategoryId = categoryId;
+      renderCategoryTabs();
+      renderCategoryBanner();
+      renderMealsGrid();
+    }
+
+    function setDiningMode(mode) {
+      state.diningMode = mode;
+      document.getElementById('dineInBtn').classList.toggle('active', mode === '內用');
+      document.getElementById('takeOutBtn').classList.toggle('active', mode === '外帶');
+      renderCart();
+      showToast(`已切換為「${mode}」`);
+    }
+
+    function openCustomizeModal(itemId) {
+      const item = MENU_ITEMS.find((m) => m.id === itemId);
+      if (!item) return;
+
+      const selectedSingle = {};
+      const selectedMulti = {};
+
+      item.optionGroupIds.forEach((groupId) => {
+        const group = OPTION_GROUPS[groupId];
+        if (!group) return;
+        if (group.mode === 'single' && group.choices.length > 0) {
+          selectedSingle[groupId] = group.choices[0].id;
+        } else if (group.mode === 'multi') {
+          selectedMulti[groupId] = [];
+        }
+      });
+
+      state.modal = {
+        item,
+        qty: 1,
+        selectedSingle,
+        selectedMulti,
+        note: ''
+      };
+
+      document.getElementById('modalEmoji').textContent = item.emoji;
+      document.getElementById('modalBadge').textContent = item.badge;
+      document.getElementById('modalCalories').textContent = item.calories;
+      document.getElementById('modalMealTitle').textContent = item.name;
+      document.getElementById('modalShortDesc').textContent = item.shortDesc;
+      document.getElementById('modalFullDesc').textContent = item.fullDesc;
+      document.getElementById('modalQtyValue').textContent = '1';
+      document.getElementById('modalNoteInput').value = '';
+
+      renderModalOptions();
+      updateModalPrice();
+      document.getElementById('customizeModal').classList.remove('hidden');
+    }
+
+    function closeCustomizeModal() {
+      document.getElementById('customizeModal').classList.add('hidden');
+      state.modal.item = null;
+    }
+
+    function renderModalOptions() {
+      const item = state.modal.item;
+      const container = document.getElementById('modalOptionsContainer');
+      if (!item) return;
+
+      container.innerHTML = item.optionGroupIds
+        .map((groupId) => {
+          const group = OPTION_GROUPS[groupId];
+          if (!group) return '';
+
+          const choicesHtml = group.choices
+            .map((choice) => {
+              const isSelected =
+                group.mode === 'single'
+                  ? state.modal.selectedSingle[groupId] === choice.id
+                  : (state.modal.selectedMulti[groupId] || []).includes(choice.id);
+
+              const action =
+                group.mode === 'single'
+                  ? `selectSingleChoice('${groupId}', '${choice.id}')`
+                  : `toggleMultiChoice('${groupId}', '${choice.id}')`;
+
+              return `
+                <button
+                  type="button"
+                  class="option-choice-btn ${isSelected ? 'selected' : ''}"
+                  onclick="${action}"
+                >
+                  <span class="option-left">
+                    <span class="option-indicator ${group.mode === 'single' ? 'radio' : 'checkbox'}">
+                      ${isSelected ? '✓' : ''}
+                    </span>
+                    <span>${choice.label}</span>
+                  </span>
+                  <span class="option-price-tag ${choice.price > 0 ? 'extra' : 'free'}">
+                    ${choice.price > 0 ? `+NT$ ${choice.price}` : '免費'}
+                  </span>
+                </button>
+              `;
+            })
+            .join('');
+
+          return `
+            <div class="option-group">
+              <div class="option-group-head">
+                <h4 class="option-group-title">${group.title}</h4>
+                <span class="option-group-hint">${group.hint}</span>
+              </div>
+              <div class="option-choices-grid">${choicesHtml}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function selectSingleChoice(groupId, choiceId) {
+      state.modal.selectedSingle[groupId] = choiceId;
+      renderModalOptions();
+      updateModalPrice();
+    }
+
+    function toggleMultiChoice(groupId, choiceId) {
+      const current = state.modal.selectedMulti[groupId] || [];
+      const exists = current.includes(choiceId);
+      state.modal.selectedMulti[groupId] = exists
+        ? current.filter((id) => id !== choiceId)
+        : [...current, choiceId];
+      renderModalOptions();
+      updateModalPrice();
+    }
+
+    function changeModalQty(delta) {
+      const next = state.modal.qty + delta;
+      if (next < 1 || next > 20) return;
+      state.modal.qty = next;
+      document.getElementById('modalQtyValue').textContent = String(next);
+      updateModalPrice();
+    }
+
+    function computeModalDetails() {
+      const item = state.modal.item;
+      if (!item) return { unitPrice: 0, totalPrice: 0, labels: [] };
+
+      let extra = 0;
+      const labels = [];
+
+      item.optionGroupIds.forEach((groupId) => {
+        const group = OPTION_GROUPS[groupId];
+        if (!group) return;
+
+        if (group.mode === 'single') {
+          const chosenId = state.modal.selectedSingle[groupId];
+          const found = group.choices.find((c) => c.id === chosenId);
+          if (found) {
+            extra += found.price;
+            labels.push(found.price > 0 ? `${found.label} (+$${found.price})` : found.label);
+          }
+        } else {
+          const chosenIds = state.modal.selectedMulti[groupId] || [];
+          chosenIds.forEach((id) => {
+            const found = group.choices.find((c) => c.id === id);
+            if (found) {
+              extra += found.price;
+              labels.push(found.price > 0 ? `${found.label} (+$${found.price})` : found.label);
+            }
+          });
+        }
+      });
+
+      const unitPrice = item.price + extra;
+      return {
+        unitPrice,
+        totalPrice: unitPrice * state.modal.qty,
+        labels
+      };
+    }
+
+    function updateModalPrice() {
+      const { totalPrice } = computeModalDetails();
+      document.getElementById('modalTotalPricePill').textContent = `NT$ ${totalPrice}`;
+    }
+
+    function confirmAddToCart() {
+      const item = state.modal.item;
+      if (!item) return;
+
+      const note = document.getElementById('modalNoteInput').value.trim();
+      const { unitPrice, labels } = computeModalDetails();
+      const signature = JSON.stringify({ id: item.id, labels, note });
+
+      const existing = state.cart.find((c) => c.signature === signature);
+      if (existing) {
+        existing.qty += state.modal.qty;
+      } else {
+        state.cart.push({
+          cartId: `${item.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          signature,
+          name: item.name,
+          emoji: item.emoji,
+          unitPrice,
+          qty: state.modal.qty,
+          options: labels,
+          note
+        });
+      }
+
+      const addedName = item.name;
+      const addedQty = state.modal.qty;
+      closeCustomizeModal();
+      renderCart();
+      showToast(`已加入 ${addedName} × ${addedQty}`);
+    }
+
+    function changeCartItemQty(cartId, delta) {
+      const target = state.cart.find((c) => c.cartId === cartId);
+      if (!target) return;
+      const next = target.qty + delta;
+      if (next <= 0) {
+        removeCartItem(cartId);
+        return;
+      }
+      target.qty = next;
+      renderCart();
+    }
+
+    function removeCartItem(cartId) {
+      state.cart = state.cart.filter((c) => c.cartId !== cartId);
+      renderCart();
+    }
+
+    function clearCart() {
+      state.cart = [];
+      renderCart();
+      showToast('已清空點餐單');
+    }
+
+    function openMobileDrawer() {
+      document.getElementById('mobileDrawer').classList.remove('hidden');
+    }
+
+    function closeMobileDrawer() {
+      document.getElementById('mobileDrawer').classList.add('hidden');
+    }
+
+    function openCheckoutModal() {
+      if (state.cart.length === 0) return;
+
+      const orderNo = `#M${String(state.orderSeq).padStart(3, '0')}`;
+      const totalQty = state.cart.reduce((sum, entry) => sum + entry.qty, 0);
+      const totalPrice = state.cart.reduce((sum, entry) => sum + entry.unitPrice * entry.qty, 0);
+
+      document.getElementById('receiptOrderNumber').textContent = orderNo;
+      document.getElementById('receiptDiningInfo').textContent = `用餐方式：${state.diningMode}`;
+      document.getElementById('receiptTotalQty').textContent = `${totalQty} 份`;
+      document.getElementById('receiptTotalPrice').textContent = `NT$ ${totalPrice}`;
+
+      document.getElementById('receiptItemsList').innerHTML = state.cart
+        .map((entry) => {
+          const info = [...entry.options];
+          if (entry.note) info.push(`備註：${entry.note}`);
+          return `
+            <div class="receipt-item">
+              <div>
+                <strong>${entry.emoji} ${entry.name} × ${entry.qty}</strong>
+                ${info.length ? `<div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 2px;">${escapeHtml(info.join('、'))}</div>` : ''}
+              </div>
+              <strong>NT$ ${entry.unitPrice * entry.qty}</strong>
+            </div>
+          `;
+        })
+        .join('');
+
+      document.getElementById('checkoutModal').classList.remove('hidden');
+    }
+
+    function closeCheckoutModal() {
+      document.getElementById('checkoutModal').classList.add('hidden');
+    }
+
+    function completeOrder() {
+      state.orderSeq += 1;
+      state.cart = [];
+      closeCheckoutModal();
+      renderCart();
+      showToast('訂單已送出，祝您用餐愉快！');
+    }
+
+    function resetKiosk() {
+      state.activeCategoryId = CATEGORIES[0].id;
+      state.diningMode = '內用';
+      state.cart = [];
+      document.getElementById('dineInBtn').classList.add('active');
+      document.getElementById('takeOutBtn').classList.remove('active');
+      renderCategoryTabs();
+      renderCategoryBanner();
+      renderMealsGrid();
+      renderCart();
+      showToast('已重置點餐介面');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2200);
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeCustomizeModal();
+        closeCheckoutModal();
+        closeMobileDrawer();
+      }
+    });
+
+    /* =========================================================================
+       5. 初始化執行
+       ========================================================================= */
+    (function init() {
+      renderCategoryTabs();
+      renderCategoryBanner();
+      renderMealsGrid();
+      renderCart();
+    })();
+  </script>
+</body>
+</html>
